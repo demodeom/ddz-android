@@ -259,30 +259,33 @@
   "name": "ad_close_icon1",
   "file": "image/templates/ad_close_icon1.png",
   "box": [
-   2175,
-   14,
-   2244,
-   84
-  ]
+   1905,
+   112,
+   1976,
+   182
+  ],
+  "text": "close icon"
  },
  "广告关闭图标2": {
   "name": "ad_close_icon2",
   "file": "image/templates/ad_close_icon2.png",
   "box": [
-   2175,
-   14,
-   2244,
-   84
-  ]
+   1891,
+   149,
+   1961,
+   219
+  ],
+  "text": "close icon"
  },
  "广告关闭图标3": {
   "name": "ad_close_icon3",
   "file": "image/templates/ad_close_icon3.png",
   "box": [
-   2175,
-   14,
-   2244,
-   84
-  ]
+   1889,
+   150,
+   1960,
+   220
+  ],
+  "text": "close icon"
  }
 }
