@@ -1,0 +1,288 @@
+{
+ "不加倍": {
+  "name": "no_double",
+  "file": "image/templates/no_double.png",
+  "box": [
+   1481,
+   540,
+   246,
+   114
+  ],
+  "text_box": [
+   1511,
+   559,
+   186,
+   76
+  ]
+ },
+ "不叫b": {
+  "name": "no_call",
+  "file": "image/templates/no_call.png",
+  "box": [
+   1287,
+   519,
+   246,
+   151
+  ],
+  "text_box": [
+   1327,
+   544,
+   166,
+   101
+  ]
+ },
+ "不抢": {
+  "name": "no_grab",
+  "file": "image/templates/no_grab.png",
+  "box": [
+   1298,
+   530,
+   218,
+   122
+  ],
+  "text_box": [
+   1331,
+   550,
+   152,
+   82
+  ]
+ },
+ "出战": {
+  "name": "go_battle",
+  "file": "image/templates/go_battle.png",
+  "box": [
+   1147,
+   520,
+   220,
+   115
+  ],
+  "text_box": [
+   1178,
+   539,
+   158,
+   77
+  ]
+ },
+ "开始匹配": {
+  "name": "start_match",
+  "file": "image/templates/start_match.png",
+  "box": [
+   1822,
+   922,
+   332,
+   120
+  ],
+  "text_box": [
+   1854,
+   942,
+   268,
+   80
+  ]
+ },
+ "开始游戏": {
+  "name": "start_game",
+  "file": "image/templates/start_game.png",
+  "box": [
+   1248,
+   568,
+   295,
+   107
+  ],
+  "text_box": [
+   1276,
+   586,
+   239,
+   71
+  ]
+ },
+ "我知道了1": {
+  "name": "got_it1",
+  "file": "image/templates/got_it1.png",
+  "box": [
+   769,
+   786,
+   242,
+   89
+  ],
+  "text_box": [
+   793,
+   801,
+   194,
+   59
+  ]
+ },
+ "我知道了2": {
+  "name": "got_it2",
+  "file": "image/templates/got_it2.png",
+  "box": [
+   1047,
+   785,
+   242,
+   90
+  ],
+  "text_box": [
+   1071,
+   800,
+   194,
+   60
+  ]
+ },
+ "技能排位": {
+  "name": "skill_rank",
+  "file": "image/templates/skill_rank.png",
+  "box": [
+   1689,
+   550,
+   278,
+   101
+  ],
+  "text_box": [
+   1716,
+   567,
+   224,
+   67
+  ]
+ },
+ "确定": {
+  "name": "confirm",
+  "file": "image/templates/confirm.png",
+  "box": [
+   842,
+   897,
+   176,
+   96
+  ],
+  "text_box": [
+   868,
+   913,
+   124,
+   64
+  ]
+ },
+ "结束本轮": {
+  "name": "end_round",
+  "file": "image/templates/end_round.png",
+  "box": [
+   1481,
+   861,
+   213,
+   90
+  ],
+  "text_box": [
+   1505,
+   876,
+   165,
+   60
+  ]
+ },
+ "继续对局": {
+  "name": "continue_match",
+  "file": "image/templates/continue_match.png",
+  "box": [
+   1820,
+   920,
+   333,
+   122
+  ],
+  "text_box": [
+   1853,
+   940,
+   267,
+   82
+  ]
+ },
+ "继续游戏": {
+  "name": "continue_game",
+  "file": "image/templates/continue_game.png",
+  "box": [
+   1704,
+   853,
+   265,
+   98
+  ],
+  "text_box": [
+   1730,
+   869,
+   213,
+   66
+  ]
+ },
+ "要不起": {
+  "name": "cannot_beat",
+  "file": "image/templates/cannot_beat.png",
+  "box": [
+   1132,
+   533,
+   247,
+   114
+  ],
+  "text_box": [
+   1162,
+   552,
+   187,
+   76
+  ]
+ },
+ "点击宝箱开启1": {
+  "name": "tap_chest_open1",
+  "file": "image/templates/tap_chest_open1.png",
+  "box": [
+   1004,
+   807,
+   333,
+   90
+  ],
+  "text_box": [
+   1028,
+   822,
+   285,
+   60
+  ]
+ },
+ "点击宝箱开启2": {
+  "name": "tap_chest_open2",
+  "file": "image/templates/tap_chest_open2.png",
+  "box": [
+   1003,
+   807,
+   334,
+   90
+  ],
+  "text_box": [
+   1027,
+   822,
+   286,
+   60
+  ]
+ },
+ "广告关闭图标1": {
+  "name": "ad_close_icon1",
+  "file": "image/templates/ad_close_icon1.png",
+  "box": [
+   2175,
+   14,
+   2244,
+   84
+  ]
+ },
+ "广告关闭图标2": {
+  "name": "ad_close_icon2",
+  "file": "image/templates/ad_close_icon2.png",
+  "box": [
+   2175,
+   14,
+   2244,
+   84
+  ]
+ },
+ "广告关闭图标3": {
+  "name": "ad_close_icon3",
+  "file": "image/templates/ad_close_icon3.png",
+  "box": [
+   2175,
+   14,
+   2244,
+   84
+  ]
+ }
+}
