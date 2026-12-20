@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Poll an Android screen for the ad close icon and tap its center."""
+"""Poll an Android screen for any image template and tap its center."""
 
 import argparse
+from datetime import datetime
 import re
 import subprocess
 import sys
@@ -56,19 +57,8 @@ def locate_template(screen: Path, template: Path) -> tuple[int, int, float, floa
         return None
 
     x, y, ncc = ncc_match.groups()
-    result = run(
-        ["magick", "compare", "-metric", "RMSE", "-subimage-search", str(screen), str(template), "null:"],
-        check=False,
-    )
-    output = f"{result.stdout}\n{result.stderr}"
-    rmse_match = MATCH_RE.search(output)
-    if not rmse_match:
-        if result.returncode not in (0, 1):
-            raise RuntimeError(f"模板匹配失败（{template.name}）：{output.strip()}")
-        return None
-    rmse_x, rmse_y, rmse = rmse_match.groups()
-    # NCC and RMSE can select different locations. Only use a NCC candidate
-    # after checking the pixel error at that exact location.
+    # Verify pixel error at the NCC candidate itself. A separate RMSE
+    # subimage search would scan the full screen a second time per template.
     width, height = png_dimensions(template)
     with tempfile.TemporaryDirectory(prefix="ddz-candidate-") as directory:
         candidate = Path(directory) / "candidate.png"
@@ -114,9 +104,45 @@ def tap(serial: str | None, x: int, y: int) -> None:
     run(command)
 
 
+def save_match_result(
+    screen: Path,
+    destination: Path,
+    template: Path,
+    x: int,
+    y: int,
+    width: int,
+    height: int,
+    label: str,
+) -> None:
+    run(
+        [
+            "magick",
+            str(screen),
+            "-stroke",
+            "#00ff66",
+            "-strokewidth",
+            "5",
+            "-fill",
+            "none",
+            "-draw",
+            f"rectangle {x},{y} {x + width},{y + height}",
+            "-stroke",
+            "none",
+            "-fill",
+            "#00ff66",
+            "-pointsize",
+            "28",
+            "-annotate",
+            f"+{x}+{max(30, y - 10)}",
+            label,
+            str(destination),
+        ]
+    )
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="每隔指定时间截取手机屏幕，匹配广告关闭图标并点击命中位置中心。"
+        description="每隔指定时间截取手机屏幕，匹配模板目录中的图片并点击命中位置中心。"
     )
     parser.add_argument("--serial", help="ADB 设备序列号；连接多个设备时必填")
     parser.add_argument("--interval", type=float, default=2.0, help="截图间隔秒数，默认 2 秒")
@@ -128,6 +154,16 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--screenshot", type=Path, help="只匹配指定 PNG 截图，不连接手机")
     parser.add_argument("--no-tap", action="store_true", help="只报告匹配结果，不点击")
+    parser.add_argument(
+        "--save-screenshots",
+        type=Path,
+        help="保存每輪原始截图与命中标注图到指定目录",
+    )
+    parser.add_argument(
+        "--log-file",
+        type=Path,
+        help="同时将运行日志追加写入指定文件",
+    )
     return parser.parse_args()
 
 
@@ -140,11 +176,25 @@ def main() -> int:
         print("--threshold 必须在 0 到 1 之间", file=sys.stderr)
         return 2
 
-    templates = sorted(args.templates.glob("ad_close_icon*.png"))
+    templates = sorted(
+        template for template in args.templates.glob("*.png") if template.name != "preview.png"
+    )
     if not templates:
-        print(f"模板目录中没有 ad_close_icon*.png：{args.templates}", file=sys.stderr)
+        print(f"模板目录中没有可匹配的 PNG 模板：{args.templates}", file=sys.stderr)
         return 2
     dimensions = {template: png_dimensions(template) for template in templates}
+    if args.save_screenshots:
+        args.save_screenshots.mkdir(parents=True, exist_ok=True)
+    if args.log_file:
+        args.log_file.parent.mkdir(parents=True, exist_ok=True)
+
+    def log(message: str) -> None:
+        line = f"[{datetime.now().astimezone().isoformat(timespec='seconds')}] {message}"
+        print(line, flush=True)
+        if args.log_file:
+            with args.log_file.open("a", encoding="utf-8") as log_file:
+                log_file.write(line + "\n")
+
     region = None
     if args.search_region:
         try:
@@ -167,6 +217,7 @@ def main() -> int:
             screen_path = Path(temp_dir) / "screen.png"
             search_path = Path(temp_dir) / "search.png"
             attempt = 0
+            last_clicked: tuple[str, int, int] | None = None
             while True:
                 started = time.monotonic()
                 attempt += 1
@@ -175,6 +226,14 @@ def main() -> int:
                     current_screen = screen_path
                 else:
                     current_screen = screenshots[0]
+                screenshot_name = f"{attempt:06d}_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+                saved_screen = None
+                if args.save_screenshots:
+                    saved_screen = args.save_screenshots / f"{screenshot_name}.png"
+                    if screenshots is None:
+                        saved_screen.write_bytes(current_screen.read_bytes())
+                    else:
+                        run(["magick", str(current_screen), str(saved_screen)])
 
                 search_region = region
                 if search_region:
@@ -184,6 +243,7 @@ def main() -> int:
                     match_screen = current_screen
 
                 best = None
+                candidates = []
                 for template in templates:
                     location = locate_template(match_screen, template)
                     if location is None:
@@ -192,35 +252,73 @@ def main() -> int:
                     offset_x = search_region[0] if search_region else 0
                     offset_y = search_region[1] if search_region else 0
                     x, y = local_x + offset_x, local_y + offset_y
-                    if best is None or ncc > best[0]:
-                        width, height = dimensions[template]
-                        best = (ncc, rmse, template, x, y, width, height)
+                    candidates.append((ncc, rmse, template.name))
+                    if ncc >= args.threshold and rmse <= 0.20:
+                        if best is None or ncc > best[0]:
+                            width, height = dimensions[template]
+                            best = (ncc, rmse, template, x, y, width, height)
 
-                if best and best[0] >= args.threshold and best[1] <= 0.20:
+                if best:
                     score, rmse, template, x, y, width, height = best
                     center_x = x + width // 2
                     center_y = y + height // 2
-                    print(
-                        f"匹配成功：{template.name} NCC={score:.4f} RMSE={rmse:.4f} "
-                        f"位置=({x},{y}) 尺寸={width}x{height} 中心=({center_x},{center_y})",
-                        flush=True,
+                    current_match = (template.name, x, y)
+                    top_candidates = ", ".join(
+                        f"{name}:NCC={ncc:.3f}/RMSE={rmse:.3f}"
+                        for ncc, rmse, name in sorted(candidates, key=lambda item: item[0], reverse=True)[:3]
                     )
+                    if current_match == last_clicked:
+                        log(
+                            f"截图 #{attempt} {screenshot_name}: 跳过重复点击 {template.name}；"
+                            f"命中框=({x},{y},{width},{height}) 中心=({center_x},{center_y})；"
+                            f"Top候选 [{top_candidates}]"
+                        )
+                        if screenshots is not None:
+                            return 0
+                        time.sleep(max(0.0, args.interval - (time.monotonic() - started)))
+                        continue
+                    result = "仅匹配，未点击" if args.no_tap else "待点击"
                     if not args.no_tap:
                         tap(args.serial, center_x, center_y)
-                        print("已点击匹配区域中心点。", flush=True)
+                        last_clicked = current_match
+                        result = "已点击中心点"
+                    log(
+                        f"截图 #{attempt} {screenshot_name}: 命中 {template.name}，{result}；"
+                        f"NCC={score:.4f} RMSE={rmse:.4f} 框=({x},{y},{width},{height}) "
+                        f"中心=({center_x},{center_y})；Top候选 [{top_candidates}]；"
+                        f"处理耗时={time.monotonic() - started:.2f}s"
+                    )
+                    if saved_screen:
+                        result_path = args.save_screenshots / f"{screenshot_name}_match.png"
+                        save_match_result(
+                            current_screen,
+                            result_path,
+                            template,
+                            x,
+                            y,
+                            width,
+                            height,
+                            f"{template.name} NCC={score:.3f} RMSE={rmse:.3f}",
+                        )
+                        log(f"匹配标注图已保存：{result_path}")
+                    if not args.no_tap:
                         time.sleep(max(0.0, args.interval - (time.monotonic() - started)))
                         continue
                     return 0
 
-                if best:
-                    score, rmse, template, x, y, width, height = best
-                    print(
-                        f"第 {attempt} 次未通过：{template.name} NCC={score:.4f} RMSE={rmse:.4f} "
-                        f"(NCC threshold={args.threshold:.2f}, RMSE threshold=0.20)",
-                        flush=True,
-                    )
-                else:
-                    print(f"第 {attempt} 次未匹配到关闭图标。", flush=True)
+                last_clicked = None
+
+                top_candidates = ", ".join(
+                    f"{name}:NCC={ncc:.3f}/RMSE={rmse:.3f}"
+                    for ncc, rmse, name in sorted(candidates, key=lambda item: item[0], reverse=True)[:3]
+                ) or "无候选"
+                log(
+                    f"截图 #{attempt} {screenshot_name}: 未命中；检查模板 {len(templates)} 张；"
+                    f"Top候选 [{top_candidates}]；阈值 NCC>={args.threshold:.2f}, RMSE<=0.20；"
+                    f"处理耗时={time.monotonic() - started:.2f}s"
+                )
+                if saved_screen:
+                    log(f"原始截图已保存：{saved_screen}")
 
                 if screenshots is not None:
                     return 1
