@@ -3,6 +3,7 @@
 
 import argparse
 from datetime import datetime
+import json
 import re
 import subprocess
 import sys
@@ -13,6 +14,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_TEMPLATES = PROJECT_ROOT / "image" / "templates"
+DEFAULT_CONFIG = DEFAULT_TEMPLATES / "matching.json"
 MATCH_RE = re.compile(r"@\s*(\d+)\s*,\s*(\d+)\s*\[([0-9.]+)\]")
 
 
@@ -147,6 +149,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--serial", help="ADB 设备序列号；连接多个设备时必填")
     parser.add_argument("--interval", type=float, default=2.0, help="截图间隔秒数，默认 2 秒")
     parser.add_argument("--threshold", type=float, default=0.90, help="最小 NCC 匹配分数，默认 0.90")
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="模板与匹配阈值配置 JSON")
     parser.add_argument("--templates", type=Path, default=DEFAULT_TEMPLATES, help="模板目录")
     parser.add_argument(
         "--search-region",
@@ -176,9 +179,23 @@ def main() -> int:
         print("--threshold 必须在 0 到 1 之间", file=sys.stderr)
         return 2
 
-    templates = sorted(
-        template for template in args.templates.glob("*.png") if template.name != "preview.png"
-    )
+    config = {}
+    if args.config.exists():
+        try:
+            config = json.loads(args.config.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            print(f"配置文件 JSON 无效：{args.config}: {error}", file=sys.stderr)
+            return 2
+    match_options = config.get("matching", {})
+    ncc_threshold = float(match_options.get("ncc_threshold", args.threshold))
+    rmse_threshold = float(match_options.get("rmse_threshold", 0.20))
+    entries = config.get("templates", [])
+    if entries:
+        templates = [args.templates / entry["file"] for entry in entries]
+    else:
+        templates = sorted(
+            template for template in args.templates.glob("*.png") if template.name != "preview.png"
+        )
     if not templates:
         print(f"模板目录中没有可匹配的 PNG 模板：{args.templates}", file=sys.stderr)
         return 2
@@ -253,7 +270,7 @@ def main() -> int:
                     offset_y = search_region[1] if search_region else 0
                     x, y = local_x + offset_x, local_y + offset_y
                     candidates.append((ncc, rmse, template.name))
-                    if ncc >= args.threshold and rmse <= 0.20:
+                    if ncc >= ncc_threshold and rmse <= rmse_threshold:
                         if best is None or ncc > best[0]:
                             width, height = dimensions[template]
                             best = (ncc, rmse, template, x, y, width, height)
@@ -314,7 +331,7 @@ def main() -> int:
                 ) or "无候选"
                 log(
                     f"截图 #{attempt} {screenshot_name}: 未命中；检查模板 {len(templates)} 张；"
-                    f"Top候选 [{top_candidates}]；阈值 NCC>={args.threshold:.2f}, RMSE<=0.20；"
+                    f"Top候选 [{top_candidates}]；阈值 NCC>={ncc_threshold:.2f}, RMSE<={rmse_threshold:.2f}；"
                     f"处理耗时={time.monotonic() - started:.2f}s"
                 )
                 if saved_screen:

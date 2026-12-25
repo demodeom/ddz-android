@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">ddz 轻助手</string>
+    <string name="accessibility_description">显示开始/停止浮窗，仅在 ddz 位于前台时截图并匹配按钮，满足阈值及二次截图复核条件后点击。</string>
+</resources>

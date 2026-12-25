@@ -1,0 +1,35 @@
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+android {
+    namespace 'com.ddz.grayassistant'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.ddz.grayassistant'
+        minSdk 34
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/matchingAssets'))
+}
+
+def matchingAssets = tasks.register('generateMatchingAssets', Sync) {
+    from('../../scripts/match_gray_config.json')
+    from('../../image/templates_gray') {
+        include '*.png'
+        exclude 'preview.png'
+        into 'templates'
+    }
+    into layout.buildDirectory.dir('generated/matchingAssets')
+}
+tasks.named('preBuild') { dependsOn matchingAssets }
+
+dependencies {
+    implementation 'org.opencv:opencv:4.12.0'
+}

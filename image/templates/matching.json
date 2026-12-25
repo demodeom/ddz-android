@@ -1,0 +1,313 @@
+{
+  "version": 1,
+  "matching": {
+    "ncc_threshold": 0.9,
+    "rmse_threshold": 0.2
+  },
+  "templates": [
+    {
+      "name": "no_double",
+      "file": "no_double.png",
+      "source": "image/screen/不加倍/不加倍.png",
+      "text": "不加倍",
+      "box": [
+        1806,
+        444,
+        39,
+        41
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "no_call",
+      "file": "no_call.png",
+      "source": "image/screen/不叫/不叫.png",
+      "text": "不叫",
+      "box": [
+        1993,
+        432,
+        106,
+        72
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "no_grab",
+      "file": "no_grab.png",
+      "source": "image/screen/不抢/不抢.png",
+      "text": "不抢",
+      "box": [
+        136,
+        189,
+        177,
+        72
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "ad_close_icon1",
+      "file": "ad_close_icon1.png",
+      "source": "image/screen/关闭广告/广告关闭图标1.png",
+      "text": "close icon",
+      "box": [
+        1905,
+        112,
+        71,
+        70
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "ad_close_icon2",
+      "file": "ad_close_icon2.png",
+      "source": "image/screen/关闭广告/广告关闭图标2.png",
+      "text": "close icon",
+      "box": [
+        1891,
+        149,
+        70,
+        70
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "ad_close_icon3",
+      "file": "ad_close_icon3.png",
+      "source": "image/screen/关闭广告/广告关闭图标3.png",
+      "text": "close icon",
+      "box": [
+        1889,
+        150,
+        71,
+        70
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "go_battle",
+      "file": "go_battle.png",
+      "source": "image/screen/出战/出战.png",
+      "text": "出战",
+      "box": [
+        763,
+        386,
+        122,
+        79
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "start_match",
+      "file": "start_match.png",
+      "source": "image/screen/开始匹配/开始匹配.png",
+      "text": "开始匹配",
+      "box": [
+        1708,
+        752,
+        122,
+        79
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "start_game",
+      "file": "start_game.png",
+      "source": "image/screen/开始游戏/开始游戏.png",
+      "text": "开始游戏",
+      "box": [
+        253,
+        52,
+        33,
+        28
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "got_it1",
+      "file": "got_it1.png",
+      "source": "image/screen/我知道了/我知道了1.png",
+      "text": "我知道了",
+      "box": [
+        1338,
+        515,
+        123,
+        79
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "got_it2",
+      "file": "got_it2.png",
+      "source": "image/screen/我知道了/我知道了2.png",
+      "text": "我知道了",
+      "box": [
+        1036,
+        775,
+        260,
+        107
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "skill_rank",
+      "file": "skill_rank.png",
+      "source": "image/screen/技能排位/技能排位.png",
+      "text": "技能排位",
+      "box": [
+        357,
+        528,
+        33,
+        32
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "tap_chest_open1",
+      "file": "tap_chest_open1.png",
+      "source": "image/screen/点击宝箱开启/点击宝箱开启1.png",
+      "text": "点击宝箱开启",
+      "box": [
+        709,
+        191,
+        855,
+        625
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "tap_chest_open2",
+      "file": "tap_chest_open2.png",
+      "source": "image/screen/点击宝箱开启/点击宝箱开启2.png",
+      "text": "点击宝箱开启",
+      "box": [
+        1166,
+        409,
+        51,
+        53
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "confirm",
+      "file": "confirm.png",
+      "source": "image/screen/确定/确定.png",
+      "text": "确定",
+      "box": [
+        395,
+        863,
+        112,
+        82
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "end_round",
+      "file": "end_round.png",
+      "source": "image/screen/结束本轮/结束本轮.png",
+      "text": "结束本轮",
+      "box": [
+        1436,
+        667,
+        227,
+        67
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "continue_match",
+      "file": "continue_match.png",
+      "source": "image/screen/继续对局/继续对局.png",
+      "text": "继续对局",
+      "box": [
+        1005,
+        817,
+        112,
+        113
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "continue_game",
+      "file": "continue_game.png",
+      "source": "image/screen/继续游戏/继续游戏.png",
+      "text": "继续游戏",
+      "box": [
+        1919,
+        697,
+        93,
+        67
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    },
+    {
+      "name": "cannot_beat",
+      "file": "cannot_beat.png",
+      "source": "image/screen/要不起/要不起.png",
+      "text": "要不起",
+      "box": [
+        732,
+        445,
+        75,
+        72
+      ],
+      "threshold": {
+        "ncc": 0.9,
+        "rmse": 0.2
+      }
+    }
+  ]
+}

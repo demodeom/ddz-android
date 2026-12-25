@@ -1,0 +1,25 @@
+{
+  "interval_seconds": 2.0,
+  "matching": {
+    "ncc_threshold": 0.91,
+    "rmse_threshold": 0.17,
+    "stable_rmse_threshold": 0.22
+  },
+  "templates": [
+    {"name": "ad_close_icon", "file": "ad_close_icon.png"},
+    {"name": "cannot_beat", "file": "cannot_beat.png"},
+    {"name": "confirm", "file": "confirm.png"},
+    {"name": "continue_game", "file": "continue_game.png"},
+    {"name": "continue_match", "file": "continue_match.png"},
+    {"name": "end_round", "file": "end_round.png"},
+    {"name": "go_battle", "file": "go_battle.png"},
+    {"name": "got_it", "file": "got_it.png"},
+    {"name": "no_call", "file": "no_call.png"},
+    {"name": "no_double", "file": "no_double.png"},
+    {"name": "no_grab", "file": "no_grab.png"},
+    {"name": "skill_rank", "file": "skill_rank.png"},
+    {"name": "start_game", "file": "start_game.png"},
+    {"name": "start_match", "file": "start_match.png"},
+    {"name": "tap_chest_open", "file": "tap_chest_open.png"}
+  ]
+}

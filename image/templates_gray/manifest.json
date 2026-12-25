@@ -1,0 +1,252 @@
+{
+  "不加倍": {
+    "file": "no_double.png",
+    "source": "image/screen_gray/不加倍/不加倍.png",
+    "box": [
+      1471,
+      533,
+      265,
+      127
+    ],
+    "text_box": [
+      1505,
+      554,
+      197,
+      85
+    ],
+    "method": "ocr"
+  },
+  "不叫": {
+    "file": "no_call.png",
+    "source": "image/screen_gray/不叫/不叫.png",
+    "box": [
+      1290,
+      525,
+      231,
+      133
+    ],
+    "text_box": [
+      1326,
+      547,
+      159,
+      89
+    ],
+    "method": "ocr"
+  },
+  "不抢": {
+    "file": "no_grab.png",
+    "source": "image/screen_gray/不抢/不抢.png",
+    "box": [
+      1291,
+      524,
+      234,
+      134
+    ],
+    "text_box": [
+      1327,
+      546,
+      162,
+      90
+    ],
+    "method": "ocr"
+  },
+  "关闭广告": {
+    "file": "ad_close_icon.png",
+    "source": "image/screen_gray/关闭广告/广告关闭图标1.png",
+    "box": [
+      1905,
+      112,
+      71,
+      70
+    ],
+    "text_box": null,
+    "method": "icon_crop"
+  },
+  "出战": {
+    "file": "go_battle.png",
+    "source": "image/screen_gray/出战/出战.png",
+    "box": [
+      1132,
+      512,
+      252,
+      134
+    ],
+    "text_box": [
+      1168,
+      534,
+      180,
+      90
+    ],
+    "method": "ocr"
+  },
+  "开始匹配": {
+    "file": "start_match.png",
+    "source": "image/screen_gray/开始匹配/开始匹配.png",
+    "box": [
+      1817,
+      919,
+      340,
+      127
+    ],
+    "text_box": [
+      1851,
+      940,
+      272,
+      85
+    ],
+    "method": "ocr"
+  },
+  "开始游戏": {
+    "file": "start_game.png",
+    "source": "image/screen_gray/开始游戏/开始游戏.png",
+    "box": [
+      1237,
+      558,
+      315,
+      125
+    ],
+    "text_box": [
+      1270,
+      579,
+      249,
+      83
+    ],
+    "method": "ocr"
+  },
+  "我知道了": {
+    "file": "got_it.png",
+    "source": "image/screen_gray/我知道了/我知道了1.png",
+    "box": [
+      764,
+      780,
+      257,
+      103
+    ],
+    "text_box": [
+      792,
+      797,
+      201,
+      69
+    ],
+    "method": "ocr"
+  },
+  "技能排位": {
+    "file": "skill_rank.png",
+    "source": "image/screen_gray/技能排位/技能排位.png",
+    "box": [
+      1689,
+      549,
+      280,
+      106
+    ],
+    "text_box": [
+      1717,
+      567,
+      224,
+      70
+    ],
+    "method": "ocr"
+  },
+  "点击宝箱开启": {
+    "file": "tap_chest_open.png",
+    "source": "image/screen_gray/点击宝箱开启/点击宝箱开启1.png",
+    "box": [
+      998,
+      804,
+      344,
+      95
+    ],
+    "text_box": [
+      1023,
+      820,
+      294,
+      63
+    ],
+    "method": "ocr"
+  },
+  "确定": {
+    "file": "confirm.png",
+    "source": "image/screen_gray/确定/确定.png",
+    "box": [
+      844,
+      897,
+      174,
+      97
+    ],
+    "text_box": [
+      870,
+      913,
+      122,
+      65
+    ],
+    "method": "ocr"
+  },
+  "结束本轮": {
+    "file": "end_round.png",
+    "source": "image/screen_gray/结束本轮/结束本轮.png",
+    "box": [
+      1470,
+      850,
+      245,
+      109
+    ],
+    "text_box": [
+      1499,
+      868,
+      187,
+      73
+    ],
+    "method": "ocr"
+  },
+  "继续对局": {
+    "file": "continue_match.png",
+    "source": "image/screen_gray/继续对局/继续对局.png",
+    "box": [
+      1817,
+      916,
+      338,
+      131
+    ],
+    "text_box": [
+      1852,
+      938,
+      268,
+      87
+    ],
+    "method": "ocr"
+  },
+  "继续游戏": {
+    "file": "continue_game.png",
+    "source": "image/screen_gray/继续游戏/继续游戏.png",
+    "box": [
+      1703,
+      853,
+      267,
+      98
+    ],
+    "text_box": [
+      1729,
+      869,
+      215,
+      66
+    ],
+    "method": "ocr"
+  },
+  "要不起": {
+    "file": "cannot_beat.png",
+    "source": "image/screen_gray/要不起/要不起.png",
+    "box": [
+      1124,
+      527,
+      261,
+      125
+    ],
+    "text_box": [
+      1157,
+      548,
+      195,
+      83
+    ],
+    "method": "ocr"
+  }
+}
