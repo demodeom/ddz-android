@@ -20,16 +20,15 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 final class TemplateMatcher implements AutoCloseable {
-    private record Template(String name, Mat pixels) {}
-    record Match(String name, Rect box, double ncc, double rmse, int templateIndex) {}
+    private record Template(String name, Mat pixels, double minNcc, double maxRmse) {}
+    record Match(String name, Rect box, double ncc, double rmse, int templateIndex,
+                 double minNcc, double maxRmse) {}
     record Scan(Match best, Match qualified) {}
     record Verification(double stability, double templateError) {}
 
     private final List<Template> templates = new ArrayList<>();
     private final Mat previousScreen = new Mat();
     private Scan previousScan;
-    final double minNcc;
-    final double maxRmse;
     final double maxChange;
 
     TemplateMatcher(AssetManager assets) throws Exception {
@@ -38,8 +37,8 @@ final class TemplateMatcher implements AutoCloseable {
             config = new JSONObject(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
         }
         JSONObject matching = config.getJSONObject("matching");
-        minNcc = threshold(matching, "ncc_threshold");
-        maxRmse = threshold(matching, "rmse_threshold");
+        double defaultMinNcc = threshold(matching, "ncc_threshold");
+        double defaultMaxRmse = threshold(matching, "rmse_threshold");
         maxChange = threshold(matching, "stable_rmse_threshold");
         JSONArray entries = config.getJSONArray("templates");
         if (entries.length() == 0) throw new IllegalArgumentException("配置中没有模板");
@@ -47,11 +46,13 @@ final class TemplateMatcher implements AutoCloseable {
             for (int i = 0; i < entries.length(); i++) {
                 JSONObject entry = entries.getJSONObject(i);
                 String name = entry.getString("name");
+                double minNcc = entry.has("ncc_threshold") ? threshold(entry, "ncc_threshold") : defaultMinNcc;
+                double maxRmse = entry.has("rmse_threshold") ? threshold(entry, "rmse_threshold") : defaultMaxRmse;
                 try (InputStream stream = assets.open("templates/" + entry.getString("file"))) {
                     Bitmap bitmap = BitmapFactory.decodeStream(stream);
                     if (bitmap == null) throw new IOException("无法读取模板：" + name);
                     try {
-                        templates.add(new Template(name, grayscale(bitmap)));
+                        templates.add(new Template(name, grayscale(bitmap), minNcc, maxRmse));
                     } finally {
                         bitmap.recycle();
                     }
@@ -116,9 +117,10 @@ final class TemplateMatcher implements AutoCloseable {
                 } finally {
                     region.release();
                 }
-                Match match = new Match(template.name, box, peak.maxVal, error, i);
+                Match match = new Match(template.name, box, peak.maxVal, error, i,
+                        template.minNcc, template.maxRmse);
                 if (better(match, best)) best = match;
-                if (match.ncc >= minNcc && match.rmse <= maxRmse && better(match, qualified)) {
+                if (match.ncc >= match.minNcc && match.rmse <= match.maxRmse && better(match, qualified)) {
                     qualified = match;
                 }
             }

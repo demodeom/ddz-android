@@ -284,7 +284,7 @@ def main() -> int:
                         f"{name}:NCC={ncc:.3f}/RMSE={rmse:.3f}"
                         for ncc, rmse, name in sorted(candidates, key=lambda item: item[0], reverse=True)[:3]
                     )
-                    if current_match == last_clicked:
+                    if current_match == last_clicked and not template.stem.startswith("ad_close_icon"):
                         log(
                             f"截图 #{attempt} {screenshot_name}: 跳过重复点击 {template.name}；"
                             f"命中框=({x},{y},{width},{height}) 中心=({center_x},{center_y})；"

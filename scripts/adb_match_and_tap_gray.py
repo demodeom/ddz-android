@@ -10,17 +10,37 @@ import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
+from typing import NamedTuple
 
 from PIL import Image
 
 from screen_images import IMAGE_DIR
 
 
-PROJECT_ROOT = IMAGE_DIR.parent
 DEFAULT_TEMPLATE_DIR = IMAGE_DIR / "templates_gray"
 DEFAULT_CONFIG = Path(__file__).resolve().parent / "match_gray_config.json"
-METRIC_RE = re.compile(r"@\s*(\d+)\s*,\s*(\d+)\s*\[([0-9.]+)\]")
+METRIC_RE = re.compile(r"@\s*(-?\d+)\s*,\s*(-?\d+)\s*\[([-+\d.eE]+)\]")
 ERROR_RE = re.compile(r"\((\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\)")
+
+
+class Template(NamedTuple):
+    name: str
+    path: Path
+    width: int
+    height: int
+    min_ncc: float
+    max_rmse: float
+
+
+class Candidate(NamedTuple):
+    ncc: float
+    error: float
+    template: Template
+    x: int
+    y: int
+
+    def qualified(self) -> bool:
+        return self.ncc >= self.template.min_ncc and self.error <= self.template.max_rmse
 
 
 def log(message: str) -> None:
@@ -91,23 +111,54 @@ def rmse(first: Path, second: Path) -> float:
     return float(error.group(1))
 
 
-def load_templates(directory: Path, config: dict) -> list[tuple[str, Path, int, int]]:
+def read_threshold(options: dict, key: str, default: float) -> float:
+    try:
+        value = float(options.get(key, default))
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"{key} 必须是 0 到 1 之间的数值") from error
+    if not 0 <= value <= 1:
+        raise ValueError(f"{key} 必须是 0 到 1 之间的数值")
+    return value
+
+
+def load_templates(directory: Path, config: dict) -> list[Template]:
+    options = config.get("matching", {})
+    default_ncc = read_threshold(options, "ncc_threshold", 0.93)
+    default_rmse = read_threshold(options, "rmse_threshold", 0.15)
     entries = config.get("templates")
-    if entries:
-        rows = [(entry.get("name", Path(entry["file"]).stem), directory / entry["file"])
-                for entry in entries]
-    else:
-        rows = [(path.stem, path) for path in sorted(directory.glob("*.png"))
-                if path.name != "preview.png"]
-    if not rows:
+    if not entries:
+        entries = [{"file": path.name} for path in sorted(directory.glob("*.png"))
+                   if path.name != "preview.png"]
+    if not entries:
         raise ValueError(f"模板目录中没有 PNG 文件：{directory}")
     templates = []
-    for name, path in rows:
+    for entry in entries:
+        path = directory / entry["file"]
+        name = entry.get("name", path.stem)
         if not path.is_file():
             raise ValueError(f"模板文件不存在：{path}")
+        try:
+            min_ncc = read_threshold(entry, "ncc_threshold", default_ncc)
+            max_rmse = read_threshold(entry, "rmse_threshold", default_rmse)
+        except ValueError as error:
+            raise ValueError(f"模板 {name}：{error}") from error
         with Image.open(path) as image:
-            templates.append((name, path, image.width, image.height))
+            templates.append(Template(name, path, image.width, image.height, min_ncc, max_rmse))
     return templates
+
+
+def evaluate(screen: Path, size: tuple[int, int], template: Template, crop: Path) -> Candidate | None:
+    width, height = size
+    if template.width > width or template.height > height:
+        return None
+    result = match_ncc(screen, template.path)
+    if result is None:
+        return None
+    x, y, ncc = result
+    if not (0 <= x <= width - template.width and 0 <= y <= height - template.height):
+        return None
+    crop_region(screen, crop, x, y, template.width, template.height)
+    return Candidate(ncc, rmse(template.path, crop), template, x, y)
 
 
 def tap(serial: str | None, x: int, y: int) -> None:
@@ -129,12 +180,8 @@ def main() -> int:
     try:
         config = json.loads(args.config.read_text(encoding="utf-8"))
         options = config.get("matching", {})
-        threshold = float(options.get("ncc_threshold", 0.93))
-        max_rmse = float(options.get("rmse_threshold", 0.15))
-        stable_rmse = float(options.get("stable_rmse_threshold", 0.22))
+        stable_rmse = read_threshold(options, "stable_rmse_threshold", 0.22)
         interval = args.interval if args.interval is not None else float(options.get("interval_seconds", 2))
-        if not (0 <= threshold <= 1 and 0 <= max_rmse <= 1 and 0 <= stable_rmse <= 1):
-            raise ValueError("相似度和 RMSE 阈值必须在 0 到 1 之间")
         if interval <= 0:
             raise ValueError("截图间隔必须大于 0")
         templates = load_templates(args.templates, config)
@@ -148,8 +195,8 @@ def main() -> int:
         elif len(connected) != 1:
             raise ValueError(f"需要且仅需要一台已授权设备，当前设备数：{len(connected)}；请使用 --serial")
         serial = args.serial or connected[0]
-        log(f"启动：设备={serial} 模板={len(templates)} NCC阈值={threshold:.3f} "
-            f"RMSE阈值={max_rmse:.3f} 稳定阈值={stable_rmse:.3f} 间隔={interval:.2f}s")
+        log(f"启动：设备={serial} 模板={len(templates)}（逐模板应用匹配阈值） "
+            f"稳定阈值={stable_rmse:.3f} 间隔={interval:.2f}s")
 
         with tempfile.TemporaryDirectory(prefix="ddz-adb-match-") as temporary:
             work = Path(temporary)
@@ -164,33 +211,24 @@ def main() -> int:
                 attempt += 1
                 width, height = capture(serial, screen)
                 log(f"截图 #{attempt} 完成：{width}×{height}")
-                candidates = []
-                for name, template, template_width, template_height in templates:
-                    if template_width > width or template_height > height:
-                        continue
-                    result = match_ncc(screen, template)
-                    if result is None:
-                        continue
-                    x, y, score = result
-                    if 0 <= x <= width - template_width and 0 <= y <= height - template_height:
-                        crop_region(screen, candidate_crop, x, y, template_width, template_height)
-                        candidates.append((score, rmse(template, candidate_crop), name, template,
-                                           x, y, template_width, template_height))
-
-                qualified = [item for item in candidates if item[0] >= threshold and item[1] <= max_rmse]
-                qualified.sort(key=lambda item: item[0], reverse=True)
-                if not qualified:
-                    top = max(candidates, default=None, key=lambda item: item[0])
+                candidates = [candidate for template in templates
+                              if (candidate := evaluate(screen, (width, height), template, candidate_crop)) is not None]
+                best = max((candidate for candidate in candidates if candidate.qualified()),
+                           default=None, key=lambda candidate: (candidate.ncc, -candidate.error))
+                if best is None:
+                    top = max(candidates, default=None, key=lambda candidate: candidate.ncc)
                     if top:
-                        log(f"截图 #{attempt} 未命中：最佳候选={top[2]} NCC={top[0]:.4f} "
-                            f"RMSE={top[1]:.4f}（阈值 NCC≥{threshold:.3f}, RMSE≤{max_rmse:.3f}），不点击")
+                        log(f"截图 #{attempt} 未命中：最佳候选={top.template.name} NCC={top.ncc:.4f} "
+                            f"RMSE={top.error:.4f}（阈值 NCC≥{top.template.min_ncc:.3f}, "
+                            f"RMSE≤{top.template.max_rmse:.3f}），不点击")
                     else:
                         log(f"截图 #{attempt} 无可用候选，不点击")
                     last_clicked = None
                     if args.once:
                         return 1
                 else:
-                    score, template_rmse, name, template, x, y, tw, th = qualified[0]
+                    score, template_rmse, template, x, y = best
+                    name, tw, th = template.name, template.width, template.height
                     center_x, center_y = x + tw // 2, y + th // 2
                     log(f"截图 #{attempt} 最佳匹配：{name} NCC={score:.4f} RMSE={template_rmse:.4f} "
                         f"框=({x},{y},{tw},{th}) 中心=({center_x},{center_y})")
@@ -199,7 +237,7 @@ def main() -> int:
                         return 0
 
                     current_key = (name, x, y)
-                    if current_key == last_clicked:
+                    if current_key == last_clicked and not name.startswith("ad_close_icon"):
                         log(f"点击跳过：{name} 仍在相同位置，避免重复点击")
                     else:
                         # The scratch crop holds the last scanned template's area.
@@ -214,10 +252,10 @@ def main() -> int:
                                 log(f"点击取消：命中位置像素已变化，复核RMSE={stability:.4f} "
                                     f"（稳定阈值≤{stable_rmse:.4f}）")
                             else:
-                                confirmed_rmse = rmse(template, confirm_crop)
-                                if confirmed_rmse > max_rmse:
+                                confirmed_rmse = rmse(template.path, confirm_crop)
+                                if confirmed_rmse > template.max_rmse:
                                     log(f"点击取消：{name} 在复核截图中不再符合模板，"
-                                        f"模板RMSE={confirmed_rmse:.4f}（阈值≤{max_rmse:.4f}）")
+                                        f"模板RMSE={confirmed_rmse:.4f}（阈值≤{template.max_rmse:.4f}）")
                                 else:
                                     tap(serial, center_x, center_y)
                                     last_clicked = current_key

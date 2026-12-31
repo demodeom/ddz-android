@@ -46,9 +46,24 @@ public final class MatchService extends AccessibilityService {
     private static final long WINDOW_SETTLE_MS = 100;
     private static final long SCAN_COOLDOWN_MS = 500;
     private static final long NO_MATCH_EXTRA_MS = 1_000;
+    private static final int CHEST_CLICK_LIMIT = 4;
 
     private record Window(int id, Rect bounds, int rotation) {}
-    private record ClickKey(Window window, String name, Rect box) {}
+    private record ClickKey(Window window, String name, Rect box) {
+        boolean isAdClose() {
+            return name.startsWith("ad_close_icon");
+        }
+
+        int limit() {
+            return name.equals("tap_chest_open") ? CHEST_CLICK_LIMIT : 1;
+        }
+
+        boolean repeats(ClickKey previous) {
+            if (previous == null || !name.equals(previous.name) || !window.equals(previous.window)) return false;
+            // The chest label can shift slightly while the reward screen animates.
+            return limit() > 1 || box.equals(previous.box);
+        }
+    }
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -82,6 +97,7 @@ public final class MatchService extends AccessibilityService {
     private ScanSettings scanSettings;
     private int round;
     private ClickKey lastClick;
+    private int consecutiveClicks;
 
     @Override protected void onServiceConnected() {
         super.onServiceConnected();
@@ -113,8 +129,8 @@ public final class MatchService extends AccessibilityService {
                 if (!OpenCVLoader.initLocal()) throw new IllegalStateException("OpenCV 初始化失败");
                 matcher = new TemplateMatcher(getAssets());
                 Log.i(TAG, String.format(Locale.ROOT,
-                        "加载模板 %d 张：NCC≥%.3f 模板RMSE≤%.3f 画面变化RMSE≤%.3f",
-                        matcher.count(), matcher.minNcc, matcher.maxRmse, matcher.maxChange));
+                        "加载模板 %d 张，逐模板应用匹配阈值；画面变化RMSE≤%.3f",
+                        matcher.count(), matcher.maxChange));
                 main.post(() -> {
                     if (destroyed) return;
                     ready = true;
@@ -334,13 +350,15 @@ public final class MatchService extends AccessibilityService {
 
     private static String describe(TemplateMatcher.Match match) {
         return match == null ? "无可用候选" : String.format(Locale.ROOT,
-                "%s NCC=%.4f RMSE=%.4f 框=%s", match.name(), match.ncc(), match.rmse(), match.box());
+                "%s NCC=%.4f（≥%.3f）RMSE=%.4f（≤%.3f）框=%s",
+                match.name(), match.ncc(), match.minNcc(), match.rmse(), match.maxRmse(), match.box());
     }
 
     private void prepareVerification(long run, long started, int number, Window window,
                                      TemplateMatcher.Match pick, Mat region) {
         ClickKey key = new ClickKey(window, pick.name(), pick.box());
-        if (!active(run) || key.equals(lastClick) || !window.equals(foregroundGame())) {
+        if (!active(run) || !window.equals(foregroundGame())
+                || (!key.isAdClose() && key.repeats(lastClick) && consecutiveClicks >= key.limit())) {
             region.release();
             next(run, started);
             return;
@@ -372,9 +390,10 @@ public final class MatchService extends AccessibilityService {
             if (generation != run) return;
             gray = TemplateMatcher.grayscale(frame);
             TemplateMatcher.Verification result = matcher.verify(region, gray, pick);
-            boolean qualified = result.stability() <= matcher.maxChange && result.templateError() <= matcher.maxRmse;
-            Log.i(TAG, String.format(Locale.ROOT, "复核%s：%s 画面变化RMSE=%.4f 模板RMSE=%.4f",
-                    qualified ? "通过" : "失败，不点击", pick.name(), result.stability(), result.templateError()));
+            boolean qualified = result.stability() <= matcher.maxChange && result.templateError() <= pick.maxRmse();
+            Log.i(TAG, String.format(Locale.ROOT, "复核%s：%s 画面变化RMSE=%.4f 模板RMSE=%.4f（≤%.3f）",
+                    qualified ? "通过" : "失败，不点击", pick.name(), result.stability(),
+                    result.templateError(), pick.maxRmse()));
             main.post(() -> {
                 if (!active(run)) return;
                 if (!qualified || !click(run, started, key)) next(run, started);
@@ -452,8 +471,15 @@ public final class MatchService extends AccessibilityService {
                 .addStroke(new GestureDescription.StrokeDescription(path, 0, 50)).build();
         boolean sent = dispatchGesture(gesture, new GestureResultCallback() {
             @Override public void onCompleted(GestureDescription ignored) {
-                Log.i(TAG, "点击成功：" + key.name() + " 坐标=(" + x + "," + y + ")");
-                if (active(run)) lastClick = key;
+                if (active(run)) {
+                    String count = "";
+                    if (!key.isAdClose()) {
+                        consecutiveClicks = key.repeats(lastClick) ? consecutiveClicks + 1 : 1;
+                        count = " 连续点击=" + consecutiveClicks + "/" + key.limit();
+                    }
+                    lastClick = key;
+                    Log.i(TAG, "点击成功：" + key.name() + " 坐标=(" + x + "," + y + ")" + count);
+                }
                 next(run, started);
             }
 
