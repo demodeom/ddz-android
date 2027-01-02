@@ -12,13 +12,16 @@ import android.graphics.Color;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.Display;
+import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -28,6 +31,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import org.opencv.android.OpenCVLoader;
@@ -82,8 +86,12 @@ public final class MatchService extends AccessibilityService {
     // Only the worker uses or closes the matcher. UI and accessibility APIs stay on main.
     private TemplateMatcher matcher;
     private Runnable scheduled;
+    private final Runnable timerTick = this::onTimerTick;
     private FrameLayout overlay;
     private ImageButton toggleButton;
+    private TextView timerText;
+    private long timerStartedAt;
+    private long elapsedMs;
     private WindowManager windowManager;
     private PowerManager powerManager;
     private KeyguardManager keyguardManager;
@@ -114,6 +122,31 @@ public final class MatchService extends AccessibilityService {
         updateToggleAppearance();
         FrameLayout.LayoutParams buttonParams = new FrameLayout.LayoutParams(size, size);
         overlay.addView(toggleButton, buttonParams);
+        int pad = Math.round(10 * getResources().getDisplayMetrics().density);
+        timerText = new TextView(this);
+        timerText.setTypeface(Typeface.MONOSPACE);
+        timerText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        timerText.setTextColor(Color.WHITE);
+        timerText.setGravity(Gravity.CENTER);
+        timerText.setPadding(pad, pad / 2, pad, pad / 2);
+        GradientDrawable timerBackground = new GradientDrawable();
+        timerBackground.setCornerRadius(pad);
+        timerBackground.setColor(Color.argb(190, 20, 20, 20));
+        timerText.setBackground(timerBackground);
+        timerText.setText("00:00:00");
+        FrameLayout.LayoutParams timerParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.START | Gravity.TOP);
+        timerParams.topMargin = size + pad / 2;
+        overlay.addView(timerText, timerParams);
+        GestureDetector timerGestures = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDown(MotionEvent event) { return true; }
+            @Override public boolean onDoubleTap(MotionEvent event) {
+                resetTimer();
+                return true;
+            }
+        });
+        timerText.setOnTouchListener((view, event) -> timerGestures.onTouchEvent(event));
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -213,6 +246,9 @@ public final class MatchService extends AccessibilityService {
         filter.addAction(Intent.ACTION_USER_PRESENT);
         registerReceiver(screenEvents, filter, Context.RECEIVER_NOT_EXPORTED);
         updateToggleAppearance();
+        timerStartedAt = SystemClock.elapsedRealtime() - elapsedMs;
+        main.removeCallbacks(timerTick);
+        main.post(timerTick);
         Log.i(TAG, "开始：从第 1 轮重新匹配");
         checkWindow.run();
     }
@@ -220,11 +256,35 @@ public final class MatchService extends AccessibilityService {
     private void stop() {
         if (!running) return;
         running = false;
+        elapsedMs = SystemClock.elapsedRealtime() - timerStartedAt;
+        main.removeCallbacks(timerTick);
+        updateTimerText();
         unregisterReceiver(screenEvents);
         main.removeCallbacks(checkWindow);
         updateWindow(null);
         updateToggleAppearance();
         Log.i(TAG, "停止：已取消后续截图和点击");
+    }
+
+    private void onTimerTick() {
+        if (!running) return;
+        updateTimerText();
+        main.postDelayed(timerTick, 200);
+    }
+
+    private void resetTimer() {
+        elapsedMs = 0;
+        if (running) timerStartedAt = SystemClock.elapsedRealtime();
+        updateTimerText();
+    }
+
+    private void updateTimerText() {
+        if (timerText == null) return;
+        long elapsed = running ? SystemClock.elapsedRealtime() - timerStartedAt : elapsedMs;
+        long totalSeconds = Math.max(0, elapsed) / 1000;
+        String text = String.format(Locale.ROOT, "%02d:%02d:%02d",
+                totalSeconds / 3600, (totalSeconds / 60) % 60, totalSeconds % 60);
+        if (!text.contentEquals(timerText.getText())) timerText.setText(text);
     }
 
     private void queueWindowCheck() {
@@ -497,6 +557,7 @@ public final class MatchService extends AccessibilityService {
 
     @Override public void onDestroy() {
         stop();
+        main.removeCallbacks(timerTick);
         destroyed = true;
         if (overlay != null) windowManager.removeView(overlay);
         worker.execute(() -> {
